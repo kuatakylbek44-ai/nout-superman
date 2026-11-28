@@ -1,4 +1,4 @@
-import { localized, getLanguage } from './i18n.js?v=dashboard-20261127';
+import { localized, getLanguage } from './i18n.js?v=retail-20261128';
 
 /** Summaries describe the bundled catalogue, never sales or visitor activity. */
 export function summarizeCatalog(data) {

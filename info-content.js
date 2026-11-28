@@ -1,4 +1,4 @@
-import { tr, localized, getLanguage } from './i18n.js?v=dashboard-20261127';
+import { tr, localized, getLanguage } from './i18n.js?v=retail-20261128';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const checkedUrl = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? escapeHtml(url.href) : '#'; } catch { return '#'; } };
@@ -46,11 +46,14 @@ export function buildInfoContent(data = {}, helpers = {}) {
   const rows = Array.isArray(data.laptops) ? data.laptops : [];
   const archive = data.archive || {};
   const archived = rows.filter(l => l.sourceKind === 'archive').length;
-  const curated = rows.length - archived;
+  const curated = rows.filter(l => l.sourceKind === 'manufacturer').length;
+  const retail = rows.filter(l => l.sourceKind === 'retailer').length;
+  const offers = Array.isArray(helpers.storeOffers) ? helpers.storeOffers : [];
   const brands = new Set(rows.map(l => l.brand).filter(Boolean)).size;
   const photos = rows.filter(l => Boolean(l.image || l.imageUrl)).length;
   const unknownPrices = rows.filter(l => l.price == null).length;
   const estimates = rows.filter(l => l.price != null && l.priceKind === 'estimate').length;
+  const snapshots = rows.filter(l => l.price != null && l.priceKind === 'retail_snapshot').length;
   const number = value => new Intl.NumberFormat(getLanguage() === 'en' ? 'en-US' : 'ru-RU').format(value);
   const count = number(rows.length), archiveCount = number(archived), curatedCount = number(curated);
   const updated = esc(data.updatedAt || '—');
@@ -71,9 +74,9 @@ export function buildInfoContent(data = {}, helpers = {}) {
     `${count} configurations · ${number(brands)} brands · Updated: ${updated}`,
   );
   const coverage = localized(
-    `Каталогта өндіруші сипаттамаларымен іріктелген ${curatedCount} конфигурация және ашық датасеттен алынған ${archiveCount} мұрағат конфигурациясы бар. Бір серияның RAM, процессор немесе графикасы әртүрлі нұсқалары бөлек жазба болуы мүмкін.`,
-    `Каталог включает ${curatedCount} конфигураций, отобранных по характеристикам производителей, и ${archiveCount} архивных конфигураций из открытого датасета. Варианты одной серии с разной памятью, процессором или графикой могут быть отдельными записями.`,
-    `The catalog combines ${curatedCount} curated manufacturer-based configurations with ${archiveCount} archived configurations from an open dataset. Versions of the same series with different memory, processors or graphics may appear as separate records.`,
+    `Каталогта өндіруші сипаттамаларымен іріктелген ${curatedCount} конфигурация, дүкендерден қосылған ${number(retail)} конфигурация және ашық датасеттен алынған ${archiveCount} мұрағат конфигурациясы бар. Бір серияның RAM, процессор немесе графикасы әртүрлі нұсқалары бөлек жазба болуы мүмкін.`,
+    `Каталог включает ${curatedCount} конфигураций по характеристикам производителей, ${number(retail)} конфигураций из магазинов и ${archiveCount} архивных конфигураций из открытого датасета. Варианты одной серии с разной памятью, процессором или графикой могут быть отдельными записями.`,
+    `The catalog combines ${curatedCount} manufacturer-based configurations, ${number(retail)} retailer configurations and ${archiveCount} archived configurations from an open dataset. Versions of the same series with different memory, processors or graphics may appear as separate records.`,
   );
   const incomplete = localized(
     'Бұл барлық ноутбуктің толық базасы емес. Каталогта жаңа буындар да, бұрынғы және қалпына келтірілген модельдер де бар. Жаңа модельдер, дүкен бағалары мен қоймадағы қор автоматты жаңартылмайды.',
@@ -81,9 +84,14 @@ export function buildInfoContent(data = {}, helpers = {}) {
     'This is not an exhaustive database of every laptop. It includes modern generations, older models and refurbished listings. New models, store prices and stock are not updated automatically.',
   );
   const pricing = localized(
-    `${number(estimates)} жазбадағы теңге бағасы — бюджет жоспарлауға арналған шартты бағдар, тексерілген дүкен ұсынысы емес. ${number(unknownPrices)} жазбада қазіргі баға белгісіз болып сақталған; белгісіз мән нөл теңге дегенді білдірмейді.`,
-    `Цены в тенге в ${number(estimates)} записях — условные ориентиры для бюджета, а не проверенные предложения магазинов. В ${number(unknownPrices)} записях актуальная цена оставлена неизвестной; неизвестное значение не означает нулевую цену.`,
-    `KZT prices in ${number(estimates)} records are illustrative budget estimates, not verified store offers. Current prices remain unknown in ${number(unknownPrices)} records; an unknown value does not mean a price of zero.`,
+    `${number(estimates)} жазбадағы теңге бағасы — шартты бюджет бағдары. ${number(snapshots)} жазбада дүкеннен алынған күні көрсетілген теңгелік баға сақталған. ${number(unknownPrices)} жазбада теңгелік баға белгісіз; басқа валютадағы ұсыныстар бөлек көрсетілуі мүмкін. Белгісіз мән нөл теңге дегенді білдірмейді.`,
+    `Цены в тенге в ${number(estimates)} записях — условные ориентиры для бюджета. В ${number(snapshots)} записях сохранён датированный снимок цены магазина в тенге. Для ${number(unknownPrices)} записей цена в тенге неизвестна; предложения в других валютах могут быть показаны отдельно. Неизвестное значение не означает нулевую цену.`,
+    `KZT prices in ${number(estimates)} records are illustrative budget estimates. ${number(snapshots)} records have dated KZT store-price snapshots. ${number(unknownPrices)} records have no known KZT price; offers in other currencies may be shown separately. An unknown value never means free.`,
+  );
+  const retailPricing = localized(
+    `Дүкен бөлімінде ${number(offers.length)} ұсыныс жүктелген. Әр ұсыныс өз валютасымен, дерек күнімен және сілтемесімен беріледі. Бағалар мен қор автоматты жаңартылмайды. Қала көрсетілмесе, Астанада бар деп саналмайды. Негізгі каталог бюджеті KZT бойынша; басқа елдің бюджеті дүкен бөлімінде таңдалады. Валюта айырбастау жасалмайды.`,
+    `В разделе магазинов загружено ${number(offers.length)} предложений. Каждое содержит исходную валюту, дату данных и ссылку. Цены и остатки не обновляются автоматически. Неуказанный город не означает наличие в Астане. Бюджет основного каталога задан в KZT; бюджет другой страны выбирается в разделе магазинов. Конвертации валют нет.`,
+    `${number(offers.length)} offers are loaded in the store section. Each retains its native currency, observation date and source link. Prices and stock are not updated automatically. An unspecified city does not establish availability in Astana. The main catalogue budget uses KZT; select another country's budget in the store section. No exchange rates are applied.`,
   );
   const archivePricing = localized(
     `Мұрағаттың бастапқы дерек күні: ${sourceDate}. JSON ішіндегі бастапқы EUR бағалары — сол уақыттағы тарихи мәндер. Олар бүгінгі теңге бағасына айналдырылмаған және қазіргі сатылым ұсынысы ретінде қолданылмайды. Нақты SKU, баға және қолжетімділікті сатып аларда сатушыдан тексер.`,
@@ -127,7 +135,9 @@ export function buildInfoContent(data = {}, helpers = {}) {
     ${h('Ноутбуктердің фотолары','Фотографии ноутбуков','Laptop photographs')}${p(esc(photoText))}${p(esc(photoRights))}
     ${h('Мұрағат және лицензия','Архив и лицензия','Archive and license')}${p(licenseText)}
     <div class="source-list">${archiveSource !== '#' ? `<a href="${archiveSource}" target="_blank" rel="noopener noreferrer">${esc(localized('Түпнұсқа репозиторий','Исходный репозиторий','Original repository'))}</a>` : ''}${licenseSource !== '#' ? `<a href="${licenseSource}" target="_blank" rel="noopener noreferrer">${esc(localized('Датасеттің лицензия беті','Страница лицензии датасета','Dataset license page'))}</a>` : ''}</div>
-    <a class="button secondary" href="data.json" download="nout-laptops.json">${esc(localized('Толық каталогты JSON түрінде жүктеу','Скачать весь каталог в JSON','Download the complete catalog as JSON'))}</a>
+    ${h('Дүкен бағалары мен валюталар','Цены магазинов и валюты','Store prices and currencies')}${p(esc(retailPricing))}
+    <a class="button secondary" href="data.json?v=retail-20261128" download="nout-laptops.json">${esc(localized('Толық каталогты JSON түрінде жүктеу','Скачать весь каталог в JSON','Download the complete catalog as JSON'))}</a>
+    <a class="button secondary" href="store-offers.json?v=retail-20261128" download="nout-store-offers.json">${esc(localized('Дүкен ұсыныстарын JSON түрінде жүктеу','Скачать предложения магазинов в JSON','Download store offers as JSON'))}</a>
     ${h('Дереккөздер','Источники','Sources')}<div class="source-list">${sources}</div>
     ${h('Таңдаулылар қайда сақталады?','Где хранится избранное?','Where are saved laptops stored?')}
     ${p(esc(localized('Таңдаулылар, салыстыру тізімі және тіл таңдауы осы браузерде сақталады. Құрылғылар арасында автоматты синхрондау жоқ.','Избранное, список сравнения и выбранный язык хранятся в этом браузере. Автоматической синхронизации между устройствами нет.','Saved laptops, comparison selections and language preference are stored in this browser. They do not automatically synchronize across devices.')))}

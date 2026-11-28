@@ -96,7 +96,7 @@ export function filterLaptops(laptops = [], filters = {}) {
     if (brands.size && !brands.has(text(laptop.brand))) return false;
     if (options.savedOnly && !savedIds.has(laptop.id)) return false;
     if (options.sourceKind && options.sourceKind !== 'all' && laptop.sourceKind !== options.sourceKind) return false;
-    if (options.condition && options.condition !== 'all' && (laptop.sourceCondition || 'New') !== options.condition) return false;
+    if (options.condition && options.condition !== 'all' && (laptop.sourceCondition || (laptop.sourceKind === 'retailer' ? 'unknown' : 'New')) !== options.condition) return false;
     if (options.photoOnly && !laptop.image) return false;
     return true;
   });
@@ -144,6 +144,6 @@ export function getRecommendationReasons(laptop, { purpose = 'all', priority = '
   }
   if (positive(laptop.ram)) reasons.push(`${laptop.ram} ГБ жедел жад${Number(laptop.ram) >= 16 ? ' — бірнеше қолданбамен жұмыс істеуге' : ''}`);
   if (positive(laptop.storage)) reasons.push(`${laptop.storage} ГБ жинақтауыш — файлдар мен жобаларға`);
-  if (resolved === 'value' && positive(laptop.price)) reasons.unshift('Болжамды бағасы бойынша іріктелді; дүкендегі бағаны тексеріңіз');
+  if (resolved === 'value' && positive(laptop.price)) reasons.unshift(laptop.priceKind === 'retail_snapshot' ? 'Сақталған дүкен бағасы бойынша іріктелді; соңғы бағаны дүкеннен тексеріңіз' : 'Болжамды бағасы бойынша іріктелді; дүкендегі бағаны тексеріңіз');
   return reasons.slice(0, 3);
 }

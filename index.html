@@ -10,10 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=dashboard-20261127">
-  <link rel="stylesheet" href="upgrade.css?v=dashboard-20261127">
-  <link rel="stylesheet" href="dashboard.css?v=dashboard-20261127">
-  <script type="module" src="app.js?v=dashboard-20261127"></script>
+  <link rel="stylesheet" href="styles.css?v=retail-20261128">
+  <link rel="stylesheet" href="upgrade.css?v=retail-20261128">
+  <link rel="stylesheet" href="dashboard.css?v=retail-20261128">
+  <link rel="stylesheet" href="market.css?v=retail-20261128">
+  <script type="module" src="app.js?v=retail-20261128"></script>
 </head>
 <body class="dashboard-theme" data-theme="dark">
   <a class="skip-link" href="#catalog">Каталогқа өту</a>
@@ -23,6 +24,7 @@
     <span class="sidebar-caption">ЖЕКЕ ТАҢДАУЫҢ</span>
     <nav class="sidebar-nav" aria-label="Негізгі навигация">
       <a class="sidebar-link active" data-dashboard-link href="#overview"><span data-icon="grid"></span><span>Шолу</span></a>
+      <a class="sidebar-link" data-dashboard-link href="#market"><span data-icon="wallet"></span><span>Дүкен бағалары</span></a>
       <a class="sidebar-link" data-dashboard-link href="#catalog"><span data-icon="laptop"></span><span>Каталог</span><span class="sidebar-tag">1.9k</span></a>
       <a class="sidebar-link" data-dashboard-link href="#purpose-section"><span data-icon="sliders"></span><span>Мақсат бойынша</span></a>
       <a class="sidebar-link" data-dashboard-link href="#brands"><span data-icon="badge-check"></span><span>Брендтер</span></a>
@@ -56,6 +58,7 @@
         <article class="dashboard-panel coverage-panel"><div class="panel-heading"><div><h2>Нақты фотолар</h2><p class="panel-subtitle">Каталогтың фото қамтуы</p></div><span class="coverage-icon" data-icon="camera"></span></div><div class="gauge-wrap"><div class="coverage-gauge" id="coverage-gauge" aria-hidden="true"></div><div class="gauge-number"><strong id="coverage-percent">—</strong><span>тексерілген фото</span></div></div><div class="coverage-legend" id="coverage-detail"></div><button class="button secondary" data-action="photos"><span data-icon="camera"></span> Тек фотосы бар</button></article>
       </div>
     </section>
+    <section class="market-section container" id="market" aria-label="Дүкен бағалары"></section>
     <section class="purpose-section container" id="purpose-section" aria-labelledby="purpose-title">
       <div class="section-top"><div><span class="section-kicker">ӘР МАҚСАТҚА — ӨЗ НОУТБУГІ</span><h2 id="purpose-title">Қай іске керек?</h2></div><span class="section-aside">Бір бағытты таңда. Қалғанын біз реттейміз.</span></div>
       <div class="purpose-grid" id="purpose-grid"></div>
@@ -69,7 +72,7 @@
         <aside class="filters" id="filters" aria-label="Ноутбук сүзгілері">
           <div class="filter-heading"><h3><span data-icon="sliders"></span> Сүзгілер</h3><button class="text-button" data-action="reset">Тазалау</button></div>
           <div class="filter-group"><label for="budget">Бюджет <span class="muted">дейін</span></label><div class="budget-value"><span id="budget-display">2 000 000</span><span>₸</span></div><input id="budget" type="range" min="150000" max="2000000" step="50000" value="2000000"><div class="range-labels"><span>150 000 ₸</span><span>2 млн ₸</span></div><div class="budget-presets"><button data-budget="300000">300 мың</button><button data-budget="500000">500 мың</button><button data-budget="800000">800 мың</button></div><small>Бағалар — бюджет жоспарлауға арналған бағдар.</small></div>
-          <div class="filter-group"><label for="collection">Каталог бөлімі</label><select id="collection"><option value="all">Жаңа және мұрағат</option><option value="manufacturer">Тексерілген жаңа модельдер</option><option value="archive">Мұрағаттағы модельдер</option></select><label class="check-row"><input type="checkbox" id="photo-only"><span>Тек фотосы бар</span></label></div>
+          <div class="filter-group"><label for="collection">Каталог бөлімі</label><select id="collection"><option value="all">Барлық дереккөз</option><option value="retailer">Дүкендегі модельдер</option><option value="manufacturer">Тексерілген жаңа модельдер</option><option value="archive">Мұрағаттағы модельдер</option></select><label class="check-row"><input type="checkbox" id="photo-only"><span>Тек фотосы бар</span></label></div>
           <div class="filter-group"><label for="condition">Күйі</label><select id="condition"><option value="all">Барлық күй</option><option value="New">Жаңа</option><option value="Refurbished">Қалпына келтірілген</option></select></div>
           <div class="filter-group"><label for="ram">Жедел жад (RAM)</label><select id="ram"><option value="0">Кез келген</option><option value="8">8 ГБ және одан көп</option><option value="16">16 ГБ және одан көп</option><option value="24">24 ГБ және одан көп</option><option value="32">32 ГБ және одан көп</option><option value="64">64 ГБ және одан көп</option></select></div>
           <div class="filter-group"><label for="gpu">Видеокарта</label><select id="gpu"><option value="all">Кез келген</option><option value="integrated">Кіріктірілген</option><option value="discrete">Дискретті · NVIDIA / AMD</option></select></div>
