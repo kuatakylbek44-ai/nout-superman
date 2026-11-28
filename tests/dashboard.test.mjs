@@ -6,12 +6,16 @@ import { summarizeCatalog } from '../dist/dashboard.js';
 test('dashboard reports the actual bundled catalogue and photo coverage', () => {
   const data = JSON.parse(fs.readFileSync(new URL('../dist/data.json', import.meta.url), 'utf8'));
   const summary = summarizeCatalog(data);
-  assert.equal(summary.total, 1993);
-  assert.equal(summary.brands, 27);
-  assert.equal(summary.photos, 387);
-  assert.equal(Math.round(summary.coverage * 10) / 10, 19.4);
+  const base=data.laptops.filter(l=>l.sourceKind!=='retailer');
+  const retail=data.laptops.filter(l=>l.sourceKind==='retailer');
+  assert.equal(base.length,1993);
+  assert.equal(base.filter(l=>l.image).length,387);
+  assert.equal(summary.total,1993+retail.length);
+  assert.equal(summary.brands,new Set(data.laptops.map(l=>l.brand)).size);
+  assert.equal(summary.photos,387+retail.filter(l=>l.image).length);
+  assert.equal(summary.coverage,summary.photos/summary.total*100);
   assert.equal(summary.topBrands.length, 8);
-  assert.deepEqual(summary.topBrands[0], { brand: 'ASUS', count: 418 });
+  assert.deepEqual(summary.topBrands.find(item=>item.brand==='ASUS'), { brand: 'ASUS', count: 418+retail.filter(l=>l.brand==='ASUS').length });
   assert.ok(summary.topBrands.every((item, index, list) => index === 0 || list[index - 1].count >= item.count));
 });
 

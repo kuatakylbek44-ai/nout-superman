@@ -1,5 +1,5 @@
-import { createSuperman, SUPERMAN_MODEL } from './superman-engine.js?v=dashboard-20261127';
-import { tr, localized, getLanguage, translateDOM } from './i18n.js?v=dashboard-20261127';
+import { createSuperman, SUPERMAN_MODEL } from './superman-engine.js?v=retail-20261128';
+import { tr, localized, getLanguage, translateDOM } from './i18n.js?v=retail-20261128';
 
 export function initChat({getCatalog,getFilters,onLaptop}) {
  const dialog=document.querySelector('#chat-dialog');

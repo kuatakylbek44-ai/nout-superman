@@ -18,7 +18,8 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Open the site through this 
 
 - Use the dark dashboard with orange accents, a mobile sidebar and an optional light theme. The overview shows actual catalog counts, clickable brand bars and verified photo coverage; saved-laptop counts update as you browse.
 - Switch between Қазақша, Русский and English; the selected language is remembered in the browser.
-- Browse **1,993 configurations across 27 brands**, with clickable brand filters and editorial popularity ordering.
+- Browse **2,128 configurations across 35 brands**, with clickable brand filters and editorial popularity ordering.
+- Explore **135 dated store offers across 8 retailers and 5 countries**. The store section opens with 102 Astana offers and filters by country, store, city, brand, native-currency budget, RAM and purpose.
 - Choose student, developer, office, creative, gaming or budget use cases.
 - Combine budget, RAM, storage, GPU type/model, CPU family, screen size, operating system and weight filters. Filter by archive/manufacturer source, historical listing condition or photo availability.
 - Search product names and hardware specifications, sort results, and use the three-step recommendation wizard.
@@ -31,11 +32,15 @@ The three-step wizard and ordinary filters use deterministic selection rules. Su
 
 ## Catalog, prices and photographs
 
-The bundled snapshot is dated **2026-11-27**. Its **24 manufacturer-based configurations** include recent models; **1,969 archived configurations** come from Juan Merino's *Laptops Price Dataset*, collected on **2023-06-25**. Different RAM, CPU and GPU configurations can be separate records. This is a partial catalog, not every laptop ever sold or an automatically updated store feed.
+The bundled snapshot is dated **2026-11-28**. It contains **24 manufacturer-based configurations**, **135 retailer listings**, and **1,969 archived configurations** from Juan Merino's *Laptops Price Dataset*, collected on **2023-06-25**. Different RAM, CPU and GPU configurations and separate retailer SKUs can be separate records. This is a partial catalog, not every laptop ever sold or an automatically updated store feed.
 
 `dist/data.json` contains the catalog itself, so browsing and filtering do not need a database or a live product API. A downloaded copy can also be used independently. The website is not an offline-installable PWA: initial page loading, external fonts and AI model downloads can still need a network connection.
 
 The 24 curated entries use **estimated KZT budget guides**, not verified offers. Archived entries have an unknown current price (`null`); their original EUR prices are historical and are not converted into current KZT prices. Unknown specifications remain unknown. A restrictive price or hardware filter can exclude records without the required value. There is no live stock, price or availability synchronization.
+
+`dist/store-offers.json` records researched full purchase prices, source links, observed dates, stock labels and city scope. Kazakhstan offers include Sulpak, Technodom, White Wind and one Kaspi seller snapshot; CIS coverage includes M.Video, PLAYNGO, Asaxiy and Kivano. The Kaspi offer is an Almaty search-index snapshot, not verified Astana stock. Foreign offers keep RUB, BYN, UZS or KGS; only KZT quotes enter the main catalogue's KZT budget. International shipping and customs are excluded. 117 additional product images are stored locally with their source URLs; 504 catalogue records now have product photos.
+
+After independently reviewing and updating the evidence files in `research/`, rebuild the retailer snapshot with `node scripts/import-retail.mjs`. Use `--skip-images` to reuse existing downloaded photos. This command imports recorded observations; it does not fetch fresh prices. Retain unknown values and original currencies, and update the observation date only when the source was actually observed.
 
 **One to five stars are editorial familiarity estimates.** Five stars mean the highest level on this editorial scale. They are not measured sales, customer ratings, search statistics or benchmark scores.
 
@@ -108,7 +113,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Pages push failed' }
 
 Use the newly generated subtree commit for every publication. An existing local `deploy-pages` branch may point to an older release; do not publish it without regenerating it. A push to `main` alone does not update the Pages site. Wait for the Pages deployment to finish and verify the canonical site and its assets.
 
-The current asset release marker is `v=dashboard-20261127`. It is applied consistently to stylesheet URLs, the entry script, and local JavaScript module imports. For a future release, update every occurrence of that marker together so the browser loads one consistent module graph. GitHub Pages can cache responses for ten minutes; a fresh release URL such as [the dashboard release](https://kuatakylbek44-ai.github.io/nout-superman/?v=dashboard-20261127#overview) or a hard reload also refreshes a previously cached HTML entry point. Keep the canonical URL above for permanent links.
+The current asset release marker is `v=retail-20261128`. It is applied consistently to stylesheet URLs, the entry script, and local JavaScript module imports. For a future release, update every occurrence of that marker together so the browser loads one consistent module graph. GitHub Pages can cache responses for ten minutes; a fresh release URL such as [the dashboard release](https://kuatakylbek44-ai.github.io/nout-superman/?v=retail-20261128#overview) or a hard reload also refreshes a previously cached HTML entry point. Keep the canonical URL above for permanent links.
 
 The older `https://nomad-laptop-finder.kobeevalmas2.chatgpt.site/` is a separate Sites deployment. Publishing to GitHub does not update that mirror; it requires its own publication. Relative asset paths support the GitHub repository URL.
 
@@ -141,7 +146,7 @@ npm test
 On Windows, `npm.cmd test` avoids PowerShell script-policy issues. The equivalent direct command is:
 
 ```sh
-node --test tests/catalog.test.mjs tests/data.test.mjs tests/dashboard.test.mjs tests/chat.test.mjs tests/superman-engine.test.mjs
+node --test tests/*.test.mjs
 ```
 
 The tests cover combined filters, unknown values, ranking, catalog provenance and deduplication, historical price handling, localized AI requests, CORS, request limits, fabricated IDs, explicit model loading and unsupported GPU behavior. Provider calls and model inference are mocked. Browser layout, real downloads and actual model output need separate manual verification.
@@ -154,6 +159,8 @@ The tests cover combined filters, unknown values, ranking, catalog provenance an
 | `dist/i18n.js`, `dist/info-content.js` | Three-language UI and catalog explanation |
 | `dist/dashboard.css`, `dist/dashboard.js` | Dark/light dashboard, catalogue metrics, brand chart and mobile navigation |
 | `dist/catalog.js`, `dist/data.json` | Filter/ranking logic and bundled catalog |
+| `dist/market.js`, `dist/market-ui.js`, `dist/market.css` | Store filtering, native-currency display and retailer cards |
+| `dist/store-offers.json`, `scripts/import-retail.mjs`, `research/` | Dated retail offers, importer and factual source evidence |
 | `dist/assets/photos/` | Available real product photographs |
 | `dist/profile.json` | Public owner/contact information |
 | `dist/superman-engine.js`, `dist/superman-worker.js` | Browser AI engine and worker |

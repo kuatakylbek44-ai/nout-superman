@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { selectKztOffer, MARKETS } from '../dist/market.js';
 
 const data = JSON.parse(await readFile(new URL('../dist/data.json', import.meta.url), 'utf8'));
 const laptops = data.laptops;
 const archived = laptops.filter(laptop => laptop.sourceKind === 'archive');
 const manufacturer = laptops.filter(laptop => laptop.sourceKind === 'manufacturer');
+const retail = laptops.filter(laptop => laptop.sourceKind === 'retailer');
+const retailSnapshot = JSON.parse(await readFile(new URL('../dist/store-offers.json', import.meta.url), 'utf8'));
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 const normalized = value => typeof value === 'string'
@@ -19,9 +22,10 @@ test('catalog has a broad archive, manufacturer entries, and unique usable IDs',
   assert.equal(new Set(laptops.map(laptop => laptop.id)).size, laptops.length);
   for (const laptop of laptops) {
     assert.match(laptop.id, /^[a-z0-9-]+$/, laptop.id);
-    for (const field of ['brand', 'name', 'cpu', 'family', 'modelPart', 'sourceUrl']) {
+    for (const field of ['brand', 'name', 'family', 'modelPart', 'sourceUrl']) {
       assert.ok(typeof laptop[field] === 'string' && laptop[field].trim(), `${laptop.id}: ${field}`);
     }
+    assert.ok(laptop.sourceKind === 'retailer' && laptop.cpu === null || typeof laptop.cpu === 'string' && laptop.cpu.trim(), `${laptop.id}: cpu`);
     assert.equal(new URL(laptop.sourceUrl).protocol, 'https:');
   }
 });
@@ -105,7 +109,7 @@ test('specification domains preserve nulls and reject impossible filter values',
   const latestYear = Number(data.updatedAt.slice(0, 4));
   assert.match(data.updatedAt, isoDate);
   for (const laptop of laptops) {
-    assert.ok(['manufacturer', 'archive'].includes(laptop.sourceKind), laptop.id);
+    assert.ok(['manufacturer', 'archive', 'retailer'].includes(laptop.sourceKind), laptop.id);
     assert.ok(cpuFamilies.has(laptop.cpuFamily), laptop.id);
     assert.ok(gpuTypes.has(laptop.gpuType), laptop.id);
     assert.ok(laptop.gpu === null || typeof laptop.gpu === 'string', laptop.id);
@@ -123,6 +127,63 @@ test('specification domains preserve nulls and reject impossible filter values',
       assert.match(laptop.verifiedAt, isoDate, laptop.id);
       assert.ok(laptop.verifiedAt <= data.updatedAt, laptop.id);
     }
+  }
+});
+
+test('retailer snapshots map verified native-currency offers to exact catalogue records', () => {
+  const offers=retailSnapshot.offers;
+  assert.ok(retail.length > 0);
+  assert.equal(retailSnapshot.preferredCity, 'Astana');
+  assert.match(retailSnapshot.updatedAt, isoDate);
+  assert.equal(new Set(offers.map(o=>o.id)).size, offers.length);
+  assert.equal(data.retail.offers,offers.length);
+  assert.equal(data.retail.configurations,retail.length);
+  const byId=new Map(laptops.map(l=>[l.id,l]));
+  for(const offer of offers){
+    assert.ok(positive(offer.price),offer.id);
+    assert.equal(MARKETS[offer.country]?.currency,offer.currency,offer.id);
+    assert.equal(new URL(offer.sourceUrl).protocol,'https:',offer.id);
+    assert.equal(new URL(offer.url).protocol,'https:',offer.id);
+    assert.match(offer.observedAt,isoDate,offer.id);
+    assert.ok(offer.observedAt<=retailSnapshot.updatedAt,offer.id);
+    assert.ok(['in_stock','out_of_stock','unknown'].includes(offer.availability),offer.id);
+    assert.ok(['page','search'].includes(offer.evidenceType),offer.id);
+    assert.ok(offer.city===null || typeof offer.city==='string',offer.id);
+    assert.equal(offer.catalogId,offer.laptopId,offer.id);
+    const record=byId.get(offer.catalogId);
+    assert.equal(record?.sourceKind,'retailer',offer.id);
+    assert.ok(record.offerIds.includes(offer.id),offer.id);
+    assert.equal(record.ram,offer.ram,offer.id);
+    assert.equal(record.storage,offer.storage,offer.id);
+    assert.equal(record.cpu,offer.cpu,offer.id);
+  }
+  for(const record of retail){
+    const linked=offers.filter(o=>record.offerIds.includes(o.id));
+    assert.ok(linked.length>0,record.id);
+    const quote=selectKztOffer(linked);
+    assert.equal(record.price,quote?.price??null,record.id);
+    assert.equal(record.priceKind,quote?'retail_snapshot':'unknown',record.id);
+    assert.equal(record.priceOfferId,quote?.id??null,record.id);
+    assert.equal(record.priceObservedAt,quote?.observedAt??null,record.id);
+    assert.equal(record.priceStore,quote?.store??null,record.id);
+    assert.equal(record.priceCity,quote?.city??null,record.id);
+    if(linked.every(o=>o.country!=='KZ'))assert.equal(record.price,null,`${record.id}: foreign prices must not become KZT`);
+    assert.equal(record.year,null,`${record.id}: retail listing does not establish model year`);
+    assert.equal(record.verificationScope,'retailer_page_snapshot',record.id);
+  }
+});
+
+test('retailer photographs are existing image files, not downloaded HTML error pages', async () => {
+  for(const record of retail.filter(l=>l.image)){
+    assert.match(record.image,/^assets\/photos\/retail-[a-f0-9]+\.(jpg|png|webp)$/);
+    const bytes=await readFile(new URL(`../dist/${record.image}`,import.meta.url));
+    assert.ok(bytes.length>0 && bytes.length<=5*1024*1024,record.id);
+    const jpg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+    const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const webp=bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP';
+    assert.ok(jpg||png||webp,record.id);
+    assert.equal(record.imageMatch,'product',record.id);
+    assert.equal(new URL(record.imageSourceUrl).protocol,'https:',record.id);
   }
 });
 
